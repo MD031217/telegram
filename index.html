@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Snake - Telegram Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 400px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 10px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+            background: linear-gradient(90deg, #00dbde, #fc00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 10px rgba(252, 0, 255, 0.5);
+            font-weight: bold;
+        }
+
+        .subtitle {
+            color: #a0a0c0;
+            font-size: 14px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #00ff9d;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #a0a0c0;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100%;
+            max-width: 360px;
+            aspect-ratio: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 10px;
+            width: 200px;
+            margin-top: 10px;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid #00ffff;
+            border-radius: 8px;
+            color: white;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .control-btn:active {
+            background: rgba(0, 255, 255, 0.3);
+            transform: scale(0.95);
+        }
+
+        .up { grid-column: 2; grid-row: 1; }
+        .left { grid-column: 1; grid-row: 2; }
+        .right { grid-column: 3; grid-row: 2; }
+        .down { grid-column: 2; grid-row: 2; }
+
+        .menu {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            width: 100%;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            border: 1px solid #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .btn {
+            background: linear-gradient(90deg, #00dbde, #fc00ff);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            padding: 12px 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            max-width: 200px;
+            text-align: center;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            z-index: 10;
+            border-radius: 10px;
+        }
+
+        .game-over h2 {
+            color: #ff2e63;
+            font-size: 28px;
+            text-shadow: 0 0 10px rgba(255, 46, 99, 0.7);
+        }
+
+        .game-over p {
+            font-size: 18px;
+            color: #00ff9d;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 10px;
+            font-size: 14px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        footer {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 12px;
+            color: #a0a0c0;
+        }
+
+        /* Адаптивность для Telegram */
+        @media (max-width: 400px) {
+            h1 {
+                font-size: 24px;
+            }
+            
+            .stats {
+                padding: 10px;
+            }
+            
+            .stat-value {
+                font-size: 18px;
+            }
+            
+            .game-container {
+                max-width: 320px;
+            }
+        }
+
+        @media (max-height: 700px) {
+            .container {
+                gap: 10px;
+            }
+            
+            header {
+                margin-bottom: 5px;
+            }
+            
+            .controls {
+                margin-top: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CYBER SNAKE</h1>
+            <p class="subtitle">Собери максимум энергии и стань кибер-легендой!</p>
+        </header>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="score">0</div>
+                <div class="stat-label">Счёт</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="highScore">0</div>
+                <div class="stat-label">Рекорд</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="speed">1</div>
+                <div class="stat-label">Скорость</div>
+            </div>
+        </div>
+
+        <div class="game-container">
+            <canvas id="gameCanvas"></canvas>
+            <div id="gameOver" class="game-over hidden">
+                <h2>КИБЕР-ПРОИГРЫШ!</h2>
+                <p>Собрано энергии: <span id="finalScore">0</span></p>
+                <button class="btn" id="restartBtn">Перезагрузить систему</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-btn up" id="upBtn">↑</div>
+            <div class="control-btn left" id="leftBtn">←</div>
+            <div class="control-btn down" id="downBtn">↓</div>
+            <div class="control-btn right" id="rightBtn">→</div>
+        </div>
+
+        <div class="instructions">
+            Используй кнопки или клавиши WASD/стрелки для управления
+        </div>
+
+        <footer>
+            Cyber Snake v1.0 | Создано для Telegram Mini Apps
+        </footer>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+        
+        // Игровые переменные
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gridSize = 20;
+        let snake = [];
+        let food = {};
+        let direction = 'right';
+        let nextDirection = 'right';
+        let gameSpeed = 150;
+        let score = 0;
+        let highScore = 0;
+        let gameRunning = false;
+        let gameLoop;
+
+        // Инициализация игры
+        function initGame() {
+            // Установка размеров canvas
+            const container = canvas.parentElement;
+            const size = Math.min(container.clientWidth, container.clientHeight);
+            canvas.width = size;
+            canvas.height = size;
+            
+            // Загрузка рекорда
+            highScore = localStorage.getItem('snakeHighScore') || 0;
+            document.getElementById('highScore').textContent = highScore;
+            
+            // Сброс игры
+            resetGame();
+            
+            // Запуск игрового цикла
+            if (gameLoop) clearInterval(gameLoop);
+            gameLoop = setInterval(updateGame, gameSpeed);
+            
+            // Скрытие экрана Game Over
+            document.getElementById('gameOver').classList.add('hidden');
+        }
+
+        // Сброс игры
+        function resetGame() {
+            // Инициализация змейки
+            snake = [
+                {x: 5, y: 10},
+                {x: 4, y: 10},
+                {x: 3, y: 10}
+            ];
+            
+            // Создание еды
+            generateFood();
+            
+            // Сброс направления и счёта
+            direction = 'right';
+            nextDirection = 'right';
+            score = 0;
+            document.getElementById('score').textContent = score;
+            document.getElementById('speed').textContent = 1;
+            
+            gameRunning = true;
+        }
+
+        // Генерация еды
+        function generateFood() {
+            const maxX = Math.floor(canvas.width / gridSize) - 1;
+            const maxY = Math.floor(canvas.height / gridSize) - 1;
+            
+            let newFood;
+            let onSnake;
+            
+            do {
+                onSnake = false;
+                newFood = {
+                    x: Math.floor(Math.random() * maxX) + 1,
+                    y: Math.floor(Math.random() * maxY) + 1
+                };
+                
+                // Проверяем, не находится ли еда на змейке
+                for (let segment of snake) {
+                    if (segment.x === newFood.x && segment.y === newFood.y) {
+                        onSnake = true;
+                        break;
+                    }
+                }
+            } while (onSnake);
+            
+            food = newFood;
+        }
+
+        // Основной игровой цикл
+        function updateGame() {
+            if (!gameRunning) return;
+            
+            // Обновление направления
+            direction = nextDirection;
+            
+            // Перемещение змейки
+            const head = {...snake[0]};
+            
+            switch(direction) {
+                case 'up': head.y--; break;
+                case 'down': head.y++; break;
+                case 'left': head.x--; break;
+                case 'right': head.x++; break;
+            }
+            
+            // Проверка столкновения со стенами
+            if (head.x < 0 || head.x >= canvas.width / gridSize || 
+                head.y < 0 || head.y >= canvas.height / gridSize) {
+                gameOver();
+                return;
+            }
+            
+            // Проверка столкновения с собой
+            for (let segment of snake) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    gameOver();
+                    return;
+                }
+            }
+            
+            // Добавление новой головы
+            snake.unshift(head);
+            
+            // Проверка съедания еды
+            if (head.x === food.x && head.y === food.y) {
+                // Увеличение счёта
+                score += 10;
+                document.getElementById('score').textContent = score;
+                
+                // Обновление рекорда
+                if (score > highScore) {
+                    highScore = score;
+                    document.getElementById('highScore').textContent = highScore;
+                    localStorage.setItem('snakeHighScore', highScore);
+                }
+                
+                // Увеличение скорости каждые 50 очков
+                if (score % 50 === 0) {
+                    gameSpeed = Math.max(50, gameSpeed - 10);
+                    clearInterval(gameLoop);
+                    gameLoop = setInterval(updateGame, gameSpeed);
+                    document.getElementById('speed').textContent = Math.floor(150 / gameSpeed);
+                }
+                
+                // Генерация новой еды
+                generateFood();
+            } else {
+                // Удаление хвоста, если еда не съедена
+                snake.pop();
+            }
+            
+            // Отрисовка игры
+            drawGame();
+        }
+
+        // Отрисовка игры
+        function drawGame() {
+            // Очистка canvas
+            ctx.fillStyle = 'rgba(10, 10, 30, 0.9)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Отрисовка сетки
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
+            ctx.lineWidth = 0.5;
+            
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            for (let y = 0; y < canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Отрисовка змейки
+            snake.forEach((segment, index) => {
+                if (index === 0) {
+                    // Голова змейки
+                    ctx.fillStyle = '#00ff9d';
+                    ctx.shadowColor = '#00ff9d';
+                    ctx.shadowBlur = 10;
+                } else {
+                    // Тело змейки
+                    const gradient = ctx.createLinearGradient(
+                        segment.x * gridSize, segment.y * gridSize,
+                        (segment.x + 1) * gridSize, (segment.y + 1) * gridSize
+                    );
+                    gradient.addColorStop(0, '#00dbde');
+                    gradient.addColorStop(1, '#fc00ff');
+                    ctx.fillStyle = gradient;
+                    ctx.shadowColor = '#fc00ff';
+                    ctx.shadowBlur = 5;
+                }
+                
+                ctx.fillRect(segment.x * gridSize, segment.y * gridSize, gridSize, gridSize);
+                
+                // Сброс тени
+                ctx.shadowBlur = 0;
+            });
+            
+            // Отрисовка еды
+            const gradient = ctx.createRadialGradient(
+                food.x * gridSize + gridSize/2, food.y * gridSize + gridSize/2, 0,
+                food.x * gridSize + gridSize/2, food.y * gridSize + gridSize/2, gridSize/2
+            );
+            gradient.addColorStop(0, '#ffff00');
+            gradient.addColorStop(1, '#ff9500');
+            
+            ctx.fillStyle = gradient;
+            ctx.shadowColor = '#ffff00';
+            ctx.shadowBlur = 15;
+            ctx.beginPath();
+            ctx.arc(
+                food.x * gridSize + gridSize/2, 
+                food.y * gridSize + gridSize/2, 
+                gridSize/2, 0, Math.PI * 2
+            );
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        // Конец игры
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').classList.remove('hidden');
+        }
+
+        // Обработка нажатий клавиш
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    if (direction !== 'down') nextDirection = 'up';
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    if (direction !== 'up') nextDirection = 'down';
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    if (direction !== 'right') nextDirection = 'left';
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    if (direction !== 'left') nextDirection = 'right';
+                    break;
+            }
+        });
+
+        // Обработка нажатий кнопок управления
+        document.getElementById('upBtn').addEventListener('click', () => {
+            if (gameRunning && direction !== 'down') nextDirection = 'up';
+        });
+        
+        document.getElementById('downBtn').addEventListener('click', () => {
+            if (gameRunning && direction !== 'up') nextDirection = 'down';
+        });
+        
+        document.getElementById('leftBtn').addEventListener('click', () => {
+            if (gameRunning && direction !== 'right') nextDirection = 'left';
+        });
+        
+        document.getElementById('rightBtn').addEventListener('click', () => {
+            if (gameRunning && direction !== 'left') nextDirection = 'right';
+        });
+
+        // Кнопка перезапуска
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            resetGame();
+            document.getElementById('gameOver').classList.add('hidden');
+        });
+
+        // Инициализация Telegram Web App
+        tg.ready();
+        tg.MainButton.setText("Поделиться рекордом").show();
+        tg.MainButton.onClick(function() {
+            tg.showAlert(`Мой рекорд в Cyber Snake: ${highScore} очков!`);
+        });
+
+        // Запуск игры при загрузке
+        window.addEventListener('load', initGame);
+        window.addEventListener('resize', initGame);
+    </script>
+</body>
+</html>
